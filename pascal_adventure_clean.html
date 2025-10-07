@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Aventura de Pascal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            max-width: 900px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .screen {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(45deg, #fff, #f0f8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            color: #ffd700;
+        }
+
+        .dialogue-bubble {
+            background: linear-gradient(145deg, #ffffff, #e3f2fd);
+            color: #1565c0;
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin: 20px auto;
+            position: relative;
+            max-width: 600px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            animation: bubbleIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: none;
+            font-size: 1.1em;
+            line-height: 1.5;
+        }
+
+        .dialogue-bubble.show {
+            display: block;
+        }
+
+        .dialogue-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50px;
+            width: 0;
+            height: 0;
+            border: 15px solid transparent;
+            border-top-color: #ffffff;
+        }
+
+        .dialogue-bubble.right {
+            background: linear-gradient(145deg, #e8f5e8, #c8e6c9);
+            color: #2e7d32;
+        }
+
+        .dialogue-bubble.right::after {
+            border-top-color: #e8f5e8;
+            left: auto;
+            right: 50px;
+        }
+
+        @keyframes bubbleIn {
+            0% { 
+                transform: scale(0.3) translateY(50px);
+                opacity: 0;
+            }
+            50% { 
+                transform: scale(1.05) translateY(-10px);
+            }
+            100% { 
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .menu-btn, .level-btn, .action-btn, .next-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 50px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .menu-btn:hover, .level-btn:hover, .action-btn:hover, .next-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .next-btn {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            font-size: 1.3em;
+            padding: 18px 35px;
+        }
+
+        .level-btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            display: block;
+            width: 100%;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+
+        .level-btn.completed {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+        }
+
+        .level-btn:disabled {
+            background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .minigame {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .pressure-simulator {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 30px 0;
+        }
+
+        .piston {
+            width: 60px;
+            height: 100px;
+            background: #34495e;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .piston:hover {
+            background: #2c3e50;
+            transform: scale(1.05);
+        }
+
+        .piston.pressed {
+            transform: translateY(20px);
+        }
+
+        .cylinder {
+            width: 80px;
+            height: 150px;
+            background: linear-gradient(to bottom, transparent 40%, #3498db 40%);
+            border: 3px solid #2c3e50;
+            border-radius: 10px;
+            position: relative;
+            margin: 0 15px;
+        }
+
+        .water-level {
+            position: absolute;
+            bottom: 3px;
+            left: 3px;
+            right: 3px;
+            background: linear-gradient(0deg, #3498db 0%, rgba(52, 152, 219, 0.7) 100%);
+            border-radius: 0 0 7px 7px;
+            transition: height 0.5s ease;
+            height: 60%;
+        }
+
+        .pressure-meter {
+            width: 100px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px auto;
+        }
+
+        .pressure-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2ecc71, #f39c12, #e74c3c);
+            width: 50%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .hydraulic-game {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 30px;
+            align-items: center;
+            margin: 30px 0;
+        }
+
+        .lever-side {
+            text-align: center;
+        }
+
+        .weight-container {
+            width: 100px;
+            height: 100px;
+            background: #e74c3c;
+            border-radius: 10px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .weight-container:hover {
+            background: #c0392b;
+            transform: scale(1.1);
+        }
+
+        .force-input {
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.2em;
+            margin: 10px;
+            width: 120px;
+        }
+
+        .quiz {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            display: none;
+        }
+
+        .quiz.show {
+            display: block;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { 
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .quiz-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            color: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #ffd700;
+            transform: translateX(5px);
+        }
+
+        .quiz-option.correct {
+            background: rgba(46, 204, 113, 0.4);
+            border-color: #2ecc71;
+            animation: correctPulse 0.6s ease-out;
+        }
+
+        .quiz-option.incorrect {
+            background: rgba(231, 76, 60, 0.4);
+            border-color: #e74c3c;
+            animation: shake 0.5s ease-out;
+        }
+
+        .quiz-option.disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff6b6b);
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .back-btn {
+            background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+            position: absolute;
+            top: 20px;
+            left: 20px;
+        }
+
+        .celebration {
+            font-size: 2em;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .formula-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.3em;
+            margin: 20px 0;
+            border-left: 4px solid #ffd700;
+        }
+
+        .dialogue-controls {
+            margin: 20px 0;
+        }
+
+        .skip-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            cursor: pointer;
+            margin: 0 10px;
+        }
+
+        .skip-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Pantalla del Menu Principal -->
+        <div id="main-menu" class="screen active">
+            <h1>La Aventura de Pascal</h1>
+            <p style="font-size: 1.3em; margin: 30px 0;">Descubre los secretos de la presion en los fluidos</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="main-progress"></div>
+            </div>
+            <p>Progreso: <span id="progress-text">0/3</span> niveles completados</p>
+            
+            <button class="level-btn" onclick="startLevel('level1')" id="btn-level1">
+                Nivel 1: Principios Basicos
+            </button>
+            <button class="level-btn" onclick="startLevel('level2')" id="btn-level2" disabled>
+                Nivel 2: Aplicaciones Practicas
+            </button>
+            <button class="level-btn" onclick="startLevel('level3')" id="btn-level3" disabled>
+                Nivel 3: Desafio Final
+            </button>
+            
+            <div style="margin-top: 40px;">
+                <h3>Ley de Pascal:</h3>
+                <div class="formula-box">
+                    P = F/A
+                    <br><small>La presion aplicada a un fluido se transmite uniformemente en todas las direcciones</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nivel 1: Principios Basicos -->
+        <div id="level1" class="screen">
+            <button class="back-btn action-btn" onclick="showScreen('main-menu')">Volver</button>
+            <h2>Nivel 1: Principios Basicos</h2>
+            
+            <!-- Dialogos introductorios -->
+            <div id="level1-dialogues">
+                <div class="dialogue-bubble" id="dialogue1-1">
+                    <strong>Profesor Pascal:</strong> Bienvenido al laboratorio! Hoy descubriremos uno de los principios mas importantes de la fisica de fluidos.
+                </div>
+                <div class="dialogue-bubble right" id="dialogue1-2">
+                    <strong>Estudiante:</strong> Estoy emocionado! Como funciona exactamente la presion en los fluidos?
+                </div>
+                <div class="dialogue-bubble" id="dialogue1-3">
+                    <strong>Profesor Pascal:</strong> Excelente pregunta. Cuando aplicas presion a un punto de un fluido confinado, esa presion se transmite por igual en todas las direcciones. Veamos un experimento!
+                </div>
+            </div>
+
+            <div class="dialogue-controls" id="dialogue-controls-1">
+                <button class="action-btn" onclick="nextDialogue('level1')" id="next-dialogue1">Continuar</button>
+                <button class="skip-btn" onclick="skipToMinigame('level1')">Saltar dialogos</button>
+            </div>
+
+            <!-- Minijuego: Simulador de presion -->
+            <div class="minigame" id="minigame1" style="display: none;">
+                <h3>Minijuego: Simulador de Presion</h3>
+                <p>Haz clic en los embolos para aplicar presion y observa que sucede!</p>
+                
+                <div class="pressure-simulator">
+                    <div>
+                        <div class="piston" onclick="applyPressure(1)" id="piston1"></div>
+                        <p>Embolo 1</p>
+                        <div class="pressure-meter">
+                            <div class="pressure-fill" id="pressure-meter1"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="cylinder">
+                        <div class="water-level" id="water1"></div>
+                    </div>
+                    
+                    <div class="cylinder">
+                        <div class="water-level" id="water2"></div>
+                    </div>
+                    
+                    <div>
+                        <div class="piston" onclick="applyPressure(2)" id="piston2"></div>
+                        <p>Embolo 2</p>
+                        <div class="pressure-meter">
+                            <div class="pressure-fill" id="pressure-meter2"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <p id="pressure-explanation" style="margin-top: 20px; font-weight: bold; color: #ffd700;"></p>
+                <button class="action-btn" onclick="showQuiz('level1')" id="go-to-quiz1" style="display: none;">Ahora el Quiz!</button>
+            </div>
+
+            <!-- Quiz -->
+            <div class="quiz" id="quiz1">
+                <h3>Pregunta de Comprension:</h3>
+                <p>Segun lo que observaste, que sucede cuando aplicas presion a un punto de un fluido confinado?</p>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level1')">
+                    A) Solo se transmite hacia abajo por gravedad
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, true, 'level1')">
+                    B) Se transmite uniformemente en todas las direcciones
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level1')">
+                    C) Se pierde gradualmente en el fluido
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level1')">
+                    D) Solo afecta al area donde se aplica
+                </div>
+            </div>
+
+            <button class="next-btn" onclick="completeLevel('level1')" id="complete-level1" style="display: none;">Completar Nivel 1!</button>
+        </div>
+
+        <!-- Nivel 2: Aplicaciones Practicas -->
+        <div id="level2" class="screen">
+            <button class="back-btn action-btn" onclick="showScreen('main-menu')">Volver</button>
+            <h2>Nivel 2: Aplicaciones Practicas</h2>
+            
+            <!-- Dialogos introductorios -->
+            <div id="level2-dialogues">
+                <div class="dialogue-bubble" id="dialogue2-1">
+                    <strong>Ingeniera:</strong> Perfecto! Ahora que entiendes el principio basico, veamos como se aplica en el mundo real.
+                </div>
+                <div class="dialogue-bubble right" id="dialogue2-2">
+                    <strong>Estudiante:</strong> Como en los gatos hidraulicos que usan en los talleres?
+                </div>
+                <div class="dialogue-bubble" id="dialogue2-3">
+                    <strong>Ingeniera:</strong> Exactamente! Los sistemas hidraulicos aprovechan la diferencia de areas para multiplicar la fuerza. Vamos a construir uno!
+                </div>
+            </div>
+
+            <div class="dialogue-controls" id="dialogue-controls-2">
+                <button class="action-btn" onclick="nextDialogue('level2')" id="next-dialogue2">Continuar</button>
+                <button class="skip-btn" onclick="skipToMinigame('level2')">Saltar dialogos</button>
+            </div>
+
+            <!-- Minijuego: Constructor de sistema hidraulico -->
+            <div class="minigame" id="minigame2" style="display: none;">
+                <h3>Minijuego: Constructor Hidraulico</h3>
+                <p>Ajusta las fuerzas para equilibrar el sistema. Recuerda: F1/A1 = F2/A2!</p>
+                
+                <div class="hydraulic-game">
+                    <div class="lever-side">
+                        <div class="weight-container" onclick="changeWeight(1)">
+                            <span id="weight1">50kg</span>
+                        </div>
+                        <p>Area: 5 cm²</p>
+                        <input type="number" class="force-input" id="force1" placeholder="Fuerza (N)" oninput="calculateSystem()">
+                    </div>
+                    
+                    <div style="font-size: 3em;">⚖</div>
+                    
+                    <div class="lever-side">
+                        <div class="weight-container" onclick="changeWeight(2)">
+                            <span id="weight2">200kg</span>
+                        </div>
+                        <p>Area: 20 cm²</p>
+                        <input type="number" class="force-input" id="force2" placeholder="Fuerza (N)" oninput="calculateSystem()">
+                    </div>
+                </div>
+                
+                <div id="system-feedback" style="margin-top: 20px; font-size: 1.2em;"></div>
+                <button class="action-btn" onclick="showQuiz('level2')" id="go-to-quiz2" style="display: none;">Al Quiz!</button>
+            </div>
+
+            <!-- Quiz -->
+            <div class="quiz" id="quiz2">
+                <h3>Problema Practico:</h3>
+                <p>En un gato hidraulico, el embolo pequeño tiene area de 2 cm² y se aplica una fuerza de 20N. Si el embolo grande tiene area de 50 cm², que fuerza se obtiene?</p>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level2')">
+                    A) 200 N
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, true, 'level2')">
+                    B) 500 N
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level2')">
+                    C) 100 N
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level2')">
+                    D) 40 N
+                </div>
+            </div>
+
+            <button class="next-btn" onclick="completeLevel('level2')" id="complete-level2" style="display: none;">Completar Nivel 2!</button>
+        </div>
+
+        <!-- Nivel 3: Desafio Final -->
+        <div id="level3" class="screen">
+            <button class="back-btn action-btn" onclick="showScreen('main-menu')">Volver</button>
+            <h2>Nivel 3: Desafio Final</h2>
+            
+            <!-- Dialogos introductorios -->
+            <div id="level3-dialogues">
+                <div class="dialogue-bubble" id="dialogue3-1">
+                    <strong>Maestro Pascal:</strong> Increible progreso! Ahora enfrentemos el desafio final. Debes diseñar un sistema para una situacion real.
+                </div>
+                <div class="dialogue-bubble right" id="dialogue3-2">
+                    <strong>Estudiante:</strong> Estoy listo! Cual es el desafio?
+                </div>
+                <div class="dialogue-bubble" id="dialogue3-3">
+                    <strong>Maestro Pascal:</strong> Necesitas levantar un auto de 1000 kg usando solo 200N de fuerza. El futuro de la ingenieria esta en tus manos!
+                </div>
+            </div>
+
+            <div class="dialogue-controls" id="dialogue-controls-3">
+                <button class="action-btn" onclick="nextDialogue('level3')" id="next-dialogue3">Continuar</button>
+                <button class="skip-btn" onclick="skipToMinigame('level3')">Saltar dialogos</button>
+            </div>
+
+            <!-- Minijuego: Diseñador de sistemas -->
+            <div class="minigame" id="minigame3" style="display: none;">
+                <h3>Minijuego: Diseñador de Sistemas</h3>
+                <p>Calcula el area necesaria para levantar el auto. Usa la formula sabiamente!</p>
+                
+                <div style="background: rgba(0,0,0,0.2); padding: 30px; border-radius: 15px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 30px;">
+                        <div>
+                            <h4>DATOS DEL PROBLEMA:</h4>
+                            <p>• Peso del auto: 1000 kg</p>
+                            <p>• Fuerza equivalente: 10000 N</p>
+                            <p>• Tu fuerza disponible: 200 N</p>
+                            <p>• Area embolo pequeño: 5 cm²</p>
+                        </div>
+                        <div>
+                            <h4>CALCULADORA:</h4>
+                            <p>F1/A1 = F2/A2</p>
+                            <p>200N / 5cm² = 10000N / A2</p>
+                            <p><strong>A2 = ?</strong></p>
+                        </div>
+                    </div>
+                    
+                    <input type="number" id="area-calculator" placeholder="Area necesaria (cm²)" 
+                           style="padding: 15px; border-radius: 10px; border: none; width: 250px; font-size: 1.2em; text-align: center;">
+                    <br><br>
+                    <button class="action-btn" onclick="checkCalculation()">Verificar Calculo</button>
+                    <div id="calculation-result" style="margin-top: 20px;"></div>
+                </div>
+                
+                <button class="action-btn" onclick="showQuiz('level3')" id="go-to-quiz3" style="display: none;">Pregunta Final!</button>
+            </div>
+
+            <!-- Quiz -->
+            <div class="quiz" id="quiz3">
+                <h3>Pregunta Bonus:</h3>
+                <p>Cual de estas aplicaciones NO utiliza el principio de Pascal?</p>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level3')">
+                    A) Sistema de frenos hidraulicos de autos
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level3')">
+                    B) Prensa hidraulica industrial
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, true, 'level3')">
+                    C) Bomba de aire manual (neumatica)
+                </div>
+                <div class="quiz-option" onclick="checkAnswer(this, false, 'level3')">
+                    D) Elevador hidraulico de garaje
+                </div>
+            </div>
+
+            <button class="next-btn" onclick="completeLevel('level3')" id="complete-level3" style="display: none;">Completar Aventura!</button>
+        </div>
+
+        <!-- Pantalla de Victoria -->
+        <div id="victory" class="screen">
+            <div class="celebration">FELICITACIONES!</div>
+            <h2>Has completado La Aventura de Pascal</h2>
+            <p style="font-size: 1.3em; margin: 30px 0;">
+                Ahora eres un experto en la Ley de Pascal y sus aplicaciones practicas.
+                Tu conocimiento puede cambiar el mundo de la ingenieria!
+            </p>
+            <div class="formula-box">
+                <strong>Lo que has aprendido:</strong><br>
+                ✓ El principio basico de Pascal<br>
+                ✓ Aplicaciones en sistemas hidraulicos<br>
+                ✓ Calculos de ventaja mecanica<br>
+                ✓ Diseño de sistemas reales
+            </div>
+            <button class="next-btn" onclick="showScreen('main-menu')">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales del juego
+        let completedLevels = new Set();
+        let currentDialogue = { 'level1': 0, 'level2': 0, 'level3': 0 };
+        let minigameCompleted = {};
+        let pressureClicks = 0;
+        let systemBalanced = false;
+        let weights = { 1: [25, 50, 75, 100], 2: [100, 150, 200, 250] };
+        let currentWeights = { 1: 1, 2: 2 };
+
+        // Funcion principal para mostrar pantallas
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            if (screenId === 'main-menu') {
+                updateProgress();
+                updateLevelButtons();
+            }
+        }
+
+        // Inicializar juego
+        function startLevel(levelId) {
+            showScreen(levelId);
+            resetLevel(levelId);
+            showFirstDialogue(levelId);
+        }
+
+        function resetLevel(levelId) {
+            const levelNum = levelId.slice(-1);
+            const minigame = document.getElementById(`minigame${levelNum}`);
+            const quiz = document.getElementById(`quiz${levelNum}`);
+            const completeBtn = document.getElementById(`complete-${levelId}`);
+            
+            if (minigame) minigame.style.display = 'none';
+            if (quiz) quiz.classList.remove('show');
+            if (completeBtn) completeBtn.style.display = 'none';
+            
+            // Resetear estados especificos
+            if (levelId === 'level1') {
+                pressureClicks = 0;
+                document.getElementById('pressure-explanation').textContent = '';
+                const goToQuiz1 = document.getElementById('go-to-quiz1');
+                if (goToQuiz1) goToQuiz1.style.display = 'none';
+                // Resetear medidores de presion
+                document.getElementById('pressure-meter1').style.width = '50%';
+                document.getElementById('pressure-meter2').style.width = '50%';
+                document.getElementById('water1').style.height = '60%';
+                document.getElementById('water2').style.height = '60%';
+            }
+            if (levelId === 'level2') {
+                systemBalanced = false;
+                document.getElementById('system-feedback').textContent = '';
+                const goToQuiz2 = document.getElementById('go-to-quiz2');
+                if (goToQuiz2) goToQuiz2.style.display = 'none';
+                document.getElementById('force1').value = '';
+                document.getElementById('force2').value = '';
+            }
+            if (levelId === 'level3') {
+                document.getElementById('area-calculator').value = '';
+                document.getElementById('calculation-result').textContent = '';
+                const goToQuiz3 = document.getElementById('go-to-quiz3');
+                if (goToQuiz3) goToQuiz3.style.display = 'none';
+            }
+
+            // Resetear dialogos
+            currentDialogue[levelId] = 0;
+            const dialogContainer = document.getElementById(`${levelId}-dialogues`);
+            const dialogControls = document.getElementById(`dialogue-controls-${levelNum}`);
+            if (dialogContainer) dialogContainer.style.display = '';
+            if (dialogControls) dialogControls.style.display = '';
+
+            // Resetear opciones de quiz
+            const quizOptions = document.querySelectorAll(`#quiz${levelNum} .quiz-option`);
+            quizOptions.forEach(option => {
+                option.classList.remove('correct', 'incorrect', 'disabled');
+                option.style.pointerEvents = 'auto';
+            });
+        }
+
+        function showFirstDialogue(levelId) {
+            const dialogContainer = document.getElementById(`${levelId}-dialogues`);
+            if (!dialogContainer) return;
+            
+            const bubbles = dialogContainer.querySelectorAll('.dialogue-bubble');
+            bubbles.forEach((bubble, idx) => {
+                bubble.classList.remove('show', 'bubble-exit');
+                if (idx === 0) {
+                    bubble.classList.add('show');
+                }
+            });
+            dialogContainer.style.display = '';
+        }
+
+        function nextDialogue(levelId) {
+            const dialogContainer = document.getElementById(`${levelId}-dialogues`);
+            const bubbles = dialogContainer.querySelectorAll('.dialogue-bubble');
+            
+            // Oculta el dialogo actual
+            if (bubbles[currentDialogue[levelId]]) {
+                bubbles[currentDialogue[levelId]].classList.remove('show');
+            }
+            
+            // Incrementa el contador
+            currentDialogue[levelId]++;
+            
+            // Muestra el siguiente dialogo, o pasa al minijuego si no hay mas
+            if (bubbles[currentDialogue[levelId]]) {
+                bubbles[currentDialogue[levelId]].classList.add('show');
+            } else {
+                // No hay mas dialogos, mostrar minijuego
+                skipToMinigame(levelId);
+            }
+        }
+
+        function skipToMinigame(levelId) {
+            // Ocultar todos los dialogos
+            const dialogContainer = document.getElementById(`${levelId}-dialogues`);
+            const levelNum = levelId.slice(-1);
+            const dialogControls = document.getElementById(`dialogue-controls-${levelNum}`);
+            
+            if (dialogContainer) dialogContainer.style.display = 'none';
+            if (dialogControls) dialogControls.style.display = 'none';
+            
+            // Mostrar minijuego
+            const minigame = document.getElementById(`minigame${levelNum}`);
+            if (minigame) {
+                minigame.style.display = 'block';
+            }
+        }
+
+        // NIVEL 1: Simulador de presion
+        function applyPressure(pistonNumber) {
+            pressureClicks++;
+            
+            const piston = document.getElementById(`piston${pistonNumber}`);
+            const explanation = document.getElementById('pressure-explanation');
+            
+            // Animacion del piston
+            piston.classList.add('pressed');
+            setTimeout(() => piston.classList.remove('pressed'), 300);
+            
+            // Aumentar presion en ambos medidores (Principio de Pascal)
+            const newPressure = Math.min(pressureClicks * 20, 100);
+            document.getElementById('pressure-meter1').style.width = newPressure + '%';
+            document.getElementById('pressure-meter2').style.width = newPressure + '%';
+            
+            // Cambiar nivel de agua en ambos cilindros
+            const newWaterLevel = Math.min(40 + pressureClicks * 15, 90);
+            document.getElementById('water1').style.height = newWaterLevel + '%';
+            document.getElementById('water2').style.height = newWaterLevel + '%';
+            
+            // Actualizar explicacion
+            if (pressureClicks === 1) {
+                explanation.textContent = 'Observa! La presion se transmite por igual a ambos cilindros.';
+            } else if (pressureClicks === 3) {
+                explanation.textContent = 'Perfecto! Has comprobado el Principio de Pascal. La presion aplicada se distribuye uniformemente.';
+                document.getElementById('go-to-quiz1').style.display = 'inline-block';
+                minigameCompleted['level1'] = true;
+            } else if (pressureClicks > 1) {
+                explanation.textContent = 'Continua presionando para ver como la presion siempre se distribuye por igual.';
+            }
+        }
+
+        // NIVEL 2: Sistema hidraulico
+        function changeWeight(side) {
+            const weightOptions = weights[side];
+            currentWeights[side] = (currentWeights[side] + 1) % weightOptions.length;
+            const newWeight = weightOptions[currentWeights[side]];
+            
+            document.getElementById(`weight${side}`).textContent = newWeight + 'kg';
+            calculateSystem();
+        }
+
+        function calculateSystem() {
+            const force1 = parseFloat(document.getElementById('force1').value) || 0;
+            const force2 = parseFloat(document.getElementById('force2').value) || 0;
+            const area1 = 5; // cm²
+            const area2 = 20; // cm²
+            
+            const feedback = document.getElementById('system-feedback');
+            
+            if (force1 === 0 || force2 === 0) {
+                feedback.textContent = 'Ingresa valores en ambos campos para ver el resultado.';
+                feedback.style.color = '#ffd700';
+                return;
+            }
+            
+            const pressure1 = force1 / area1;
+            const pressure2 = force2 / area2;
+            const difference = Math.abs(pressure1 - pressure2);
+            
+            if (difference < 1) {
+                feedback.textContent = 'Excelente! El sistema esta equilibrado. P1 = P2 (' + 
+                                    pressure1.toFixed(2) + ' N/cm²)';
+                feedback.style.color = '#2ecc71';
+                systemBalanced = true;
+                document.getElementById('go-to-quiz2').style.display = 'inline-block';
+                minigameCompleted['level2'] = true;
+            } else {
+                feedback.textContent = `Sistema desequilibrado. P1 = ${pressure1.toFixed(2)} N/cm², P2 = ${pressure2.toFixed(2)} N/cm²`;
+                feedback.style.color = '#e74c3c';
+                systemBalanced = false;
+                document.getElementById('go-to-quiz2').style.display = 'none';
+            }
+        }
+
+        // NIVEL 3: Calculadora de area
+        function checkCalculation() {
+            const userAnswer = parseFloat(document.getElementById('area-calculator').value);
+            const correctAnswer = 250; // (200 * 10000) / (5 * 200) = 250 cm²
+            const result = document.getElementById('calculation-result');
+            
+            if (!userAnswer) {
+                result.innerHTML = '<p style="color: #f39c12;">Por favor, ingresa un valor.</p>';
+                return;
+            }
+            
+            if (Math.abs(userAnswer - correctAnswer) < 5) {
+                result.innerHTML = `
+                    <div style="color: #2ecc71; font-size: 1.3em;">
+                        <p>CORRECTO! La respuesta es ${correctAnswer} cm²</p>
+                        <p>Calculo: (200N × 10000N) ÷ (5cm² × 200N) = 250 cm²</p>
+                        <p>Has diseñado exitosamente un gato hidraulico!</p>
+                    </div>
+                `;
+                document.getElementById('go-to-quiz3').style.display = 'inline-block';
+                minigameCompleted['level3'] = true;
+            } else {
+                result.innerHTML = `
+                    <div style="color: #e74c3c;">
+                        <p>No es correcto. Pista: Usa la formula F1/A1 = F2/A2</p>
+                        <p>Reorganizala para encontrar A2 = (F2 × A1) ÷ F1</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Sistema de Quiz
+        function showQuiz(levelId) {
+            const levelNum = levelId.slice(-1);
+            const quiz = document.getElementById(`quiz${levelNum}`);
+            if (quiz) {
+                quiz.classList.add('show');
+            }
+        }
+
+        function checkAnswer(element, isCorrect, levelId) {
+            const allOptions = element.parentNode.querySelectorAll('.quiz-option');
+            
+            // Deshabilitar todas las opciones
+            allOptions.forEach(option => {
+                option.classList.add('disabled');
+                option.style.pointerEvents = 'none';
+            });
+            
+            if (isCorrect) {
+                element.classList.add('correct');
+                setTimeout(() => {
+                    const completeBtn = document.getElementById(`complete-${levelId}`);
+                    if (completeBtn) {
+                        completeBtn.style.display = 'inline-block';
+                    }
+                }, 1000);
+            } else {
+                element.classList.add('incorrect');
+                // Mostrar la respuesta correcta despues de 2 segundos
+                setTimeout(() => {
+                    allOptions.forEach(option => {
+                        const optionText = option.getAttribute('onclick');
+                        if (optionText && optionText.includes('true')) {
+                            option.classList.add('correct');
+                        }
+                    });
+                    setTimeout(() => {
+                        const completeBtn = document.getElementById(`complete-${levelId}`);
+                        if (completeBtn) {
+                            completeBtn.style.display = 'inline-block';
+                        }
+                    }, 1500);
+                }, 2000);
+            }
+        }
+
+        // Completar nivel
+        function completeLevel(levelId) {
+            completedLevels.add(levelId);
+            
+            if (levelId === 'level3') {
+                showScreen('victory');
+            } else {
+                showScreen('main-menu');
+                updateProgress();
+                updateLevelButtons();
+            }
+        }
+
+        // Actualizar progreso
+        function updateProgress() {
+            const progressFill = document.getElementById('main-progress');
+            const progressText = document.getElementById('progress-text');
+            const completedCount = completedLevels.size;
+            const progressPercentage = (completedCount / 3) * 100;
+            
+            progressFill.style.width = progressPercentage + '%';
+            progressText.textContent = `${completedCount}/3`;
+        }
+
+        function updateLevelButtons() {
+            const btn1 = document.getElementById('btn-level1');
+            const btn2 = document.getElementById('btn-level2');
+            const btn3 = document.getElementById('btn-level3');
+            
+            // Nivel 1 siempre disponible
+            btn1.disabled = false;
+            if (completedLevels.has('level1')) {
+                btn1.classList.add('completed');
+                btn1.innerHTML = 'Nivel 1: Principios Basicos - COMPLETADO';
+            }
+            
+            // Nivel 2 disponible si nivel 1 esta completo
+            if (completedLevels.has('level1')) {
+                btn2.disabled = false;
+                if (completedLevels.has('level2')) {
+                    btn2.classList.add('completed');
+                    btn2.innerHTML = 'Nivel 2: Aplicaciones Practicas - COMPLETADO';
+                }
+            }
+            
+            // Nivel 3 disponible si nivel 2 esta completo
+            if (completedLevels.has('level2')) {
+                btn3.disabled = false;
+                if (completedLevels.has('level3')) {
+                    btn3.classList.add('completed');
+                    btn3.innerHTML = 'Nivel 3: Desafio Final - COMPLETADO';
+                }
+            }
+        }
+
+        // Inicializacion del juego
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProgress();
+            updateLevelButtons();
+            
+            // Configurar valores iniciales para nivel 2
+            document.getElementById('weight1').textContent = weights[1][1] + 'kg';
+            document.getElementById('weight2').textContent = weights[2][2] + 'kg';
+        });
+    </script>
+</body>
+</html>
